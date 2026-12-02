@@ -2,7 +2,7 @@
 Contributors: smartcloud
 Tags: stripe, payments, subscriptions, ecommerce, access control
 Requires at least: 6.9
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 8.1
 Stable tag: 1.0.0
 License: MIT
@@ -70,6 +70,8 @@ No. The resource server must enforce access. Configure a supported protected des
    - **When it applies:** An administrator links the WordPress installation to a WP Suite workspace site through the Hub. The linked site then uses the platform to obtain its licence and configuration, and to read or save connected settings.
    - **Data sent:** The platform receives site and workspace identifiers, site URL or domain where needed to link the site, authentication data for the selected linking method, and the scoped site key for authorized site settings requests. Settings saves can include configuration values and revision identifiers. The platform may return licence information and encrypted configuration.
    - **Endpoints:** The configured WP Suite platform over HTTPS, normally `wpsuite.io` and `api.wpsuite.io`. Manual Stripe embed settings are saved in WordPress.
+   - **Public platform configuration:** The Hub uses public JSON from the configured WP Suite endpoint under `https://wpsuite.io/static/config/` to identify the platform API and Cognito configuration. On the WP Suite development CMS, an administrator can explicitly configure a backend profile. Validating that profile may also fetch JSON from `https://prod.wpsuite.io/static/config/foundation/`. The server-side configuration fetch sends an HTTPS GET without a site key, tokens, or cookies. These profile requests are not part of plugin activation.
+   - **Deployment recommendations:** After an administrator connects a workspace site, the Hub can read pending deployment settings on its review page and relevant WP Suite admin screens. It sends the workspace ID, site ID and scoped site key to the configured platform API at `/workspace/{workspaceId}/site/{siteId}/settings?view=deployment-candidates` and receives proposed settings for the connected site. Applying selected settings requires administrator confirmation.
    - **Links:** [WP Suite Terms of Use](https://wpsuite.io/terms-of-use/), [Privacy Policy](https://wpsuite.io/privacy-policy/).
 
 3. **WP Suite Stripe App and connected catalog**
@@ -111,7 +113,7 @@ Stripe is a trademark of Stripe, Inc. WordPress is a trademark of the WordPress 
 
 == Source & Build ==
 
-**Public Commerce source.** The [SmartCloud Commerce GitHub repository](https://github.com/smartcloudsol/commerce) contains the readable free source, dependency manifests and build instructions. The installable ZIP also includes readable JavaScript and TypeScript source and build inputs under `source/`. See the repository README for the free build and packaging commands.
+**Commerce frontend build source.** The [SmartCloud Commerce 1.0.0 source](https://github.com/smartcloudsol/commerce/tree/1.0.0) contains the readable free JavaScript and TypeScript source, dependency manifests, lockfile and build tools. From the repository root, use Node 24 and npm 11 and run `npm ci --ignore-scripts` followed by `npm run build`. The build produces the assets in `main/dist`, `admin/dist` and `blocks/dist` used by the installable plugin. The installable ZIP includes the readable PHP source.
 
 **Shared WP Suite Hub.** The Hub handles site connections, licence and configuration delivery, and shared WordPress admin components. Its [source and build tools are on GitHub](https://github.com/smartcloudsol/hub-for-wpsuiteio). WordPress loads the bundled Hub from `smartcloud-wpsuite/`.
 
@@ -119,3 +121,4 @@ Stripe is a trademark of Stripe, Inc. WordPress is a trademark of the WordPress 
 
 = 1.0.0 =
 * Initial release.
+* Includes the Commerce MCP guide and deployment configuration support.
