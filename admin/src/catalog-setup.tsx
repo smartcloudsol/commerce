@@ -22,7 +22,7 @@ type Row = {
   amount: string;
   taxBehavior?: "inclusive" | "exclusive";
 };
-type Feature = { id: string; name?: string; lookupKey?: string };
+type Feature = { id: string; name?: string; lookupKey?: string; active?: boolean };
 export function parseMajorAmount(value: string, currency: string): number {
   if (!currencies.includes(currency)) throw Error("invalid");
   const zero = ["jpy", "krw", "isk", "ugx"].includes(currency);
@@ -187,7 +187,7 @@ export function CatalogSetup({
         if (cursor) seen.add(cursor);
       } while (cursor && all.length < 500);
       if (current()) {
-        setAvailableFeatures(all.slice(0, 500));
+        setAvailableFeatures(all.slice(0, 500).filter((feature) => feature.active !== false));
         setFeaturesState("ready");
       }
     } catch {

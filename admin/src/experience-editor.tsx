@@ -24,12 +24,12 @@ import {
 
 const PlanChanges = React.lazy(() =>
   WPSUITE_COMMERCE_PREMIUM
-    ? import("./paid-features/plan-changes")
+    ? import("./service-features/plan-changes")
     : import("./free-features/service-note")
 );
 const Notifications = React.lazy(() =>
   WPSUITE_COMMERCE_PREMIUM
-    ? import("./paid-features/notifications")
+    ? import("./service-features/notifications")
     : import("./free-features/service-note")
 );
 
@@ -182,7 +182,7 @@ export function ExperienceEditor(props: Props) {
     }
   };
   const featureOptions = props.catalog.features
-    .filter((f) => f.lookupKey)
+    .filter((f) => f.active !== false && f.lookupKey)
     .map((f) => ({ value: f.lookupKey!, label: f.name || f.lookupKey! }));
   const families = draft.families || [],
     offers = draft.offers || [],

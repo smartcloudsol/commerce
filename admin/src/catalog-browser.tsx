@@ -426,11 +426,16 @@ export function StripeCatalogBrowser({
           <Tabs.Panel value="features" pt="md">
             <SimpleGrid cols={{ base: 1, md: 2 }}>
               {features
-                .filter((f: any) => matches(f.name, f.lookupKey))
+                .filter((f: any) => available(f) && matches(f.name, f.lookupKey))
                 .map((f: any) => (
                   <Card withBorder key={f.id}>
                     <Stack gap="xs">
-                      <Text fw={600}>{f.name || f.lookupKey}</Text>
+                      <Group justify="space-between">
+                        <Text fw={600}>{f.name || f.lookupKey}</Text>
+                        {f.active === false && (
+                          <Badge color="gray">{__("Archived", "smartcloud-commerce")}</Badge>
+                        )}
+                      </Group>
                       <Text size="sm">
                         {__("Access feature", "smartcloud-commerce")}
                       </Text>

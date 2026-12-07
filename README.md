@@ -1,7 +1,7 @@
 # SmartCloud Commerce source
 
 From the root of the source repository, install dependencies with
-`npm ci --ignore-scripts`, then run `npm run build`.
+`npm ci --ignore-scripts`, then run `WPSUITE_PREMIUM=true npm run build`.
 The Node and npm versions used for this build are Node 24 and npm 11.
 The three outputs are `main/dist`, `admin/dist`, and `blocks/dist`; the installed
 plugin uses their contents in its `main/`, `admin/`, and `blocks/` directories.
@@ -13,12 +13,11 @@ payload for a complete distributable. Its source is available in the
 The full development workspace also has `npm test`. The source repository keeps
 the readable build inputs and lockfile.
 
-The default build is Free. It includes the Stripe connection, catalog, sales
-presentations, manual embeds and local WordPress protection with manually managed Cognito groups. The public source and review ZIP omit
-`admin/src/paid-features`. The private demo build loads its Pro settings,
-subscription rules and email editor as separate admin chunks. Set
-`WPSUITE_PREMIUM=true` only in the private workspace with those sources available.
-The backend verifies authenticated requests for Commerce services.
+The release build includes the editors in `admin/src/service-features`.
+These configure the external Commerce backend for Stripe entitlements, subscription
+rules and email delivery. That backend authorizes service requests. The Stripe
+embeds and manually managed local WordPress protection remain available without
+an external Commerce backend.
 
 Stripe embed identifiers are local public settings. Commerce service configuration is stored in the connected workspace site and delivered through verified WP Suite configuration. Mappings are reference configuration; saving them does not reconcile the effective access policy. Protected resources must enforce authorization server-side. See the plugin root's `readme.txt` for external-service and privacy disclosures.
 

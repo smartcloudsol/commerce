@@ -58,12 +58,12 @@ import "./style.css";
 import type { Service } from "./service-types";
 const SettingsEditor = React.lazy(() =>
   WPSUITE_COMMERCE_PREMIUM
-    ? import("./paid-features/settings-editor")
+    ? import("./service-features/settings-editor")
     : import("./free-features/service-note")
 );
 const LazyEmailTemplateEditor = React.lazy(() =>
   WPSUITE_COMMERCE_PREMIUM
-    ? import("./paid-features/email-template-editor")
+    ? import("./service-features/email-template-editor")
     : import("./free-features/service-note")
 );
 type Settings = {

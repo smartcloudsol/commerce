@@ -1,0 +1,14 @@
+.sc-email-editor .tiptap {
+  min-height: 12rem;
+  padding: 0.75rem;
+  border: 1px solid var(--mantine-color-gray-4);
+  border-radius: var(--mantine-radius-sm);
+}
+.sc-email-variable {
+  display: inline-block;
+  padding: 0 0.3em;
+  border-radius: 0.3em;
+  background: var(--mantine-color-blue-1);
+  color: var(--mantine-color-blue-9);
+  font-weight: 600;
+}

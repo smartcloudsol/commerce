@@ -320,6 +320,7 @@ export function SiteStripeConnection(props: Props) {
           if (resource === "features")
             keys.push(
               ...page.items
+                .filter((item) => item.active !== false)
                 .map((item) => item.lookupKey)
                 .filter((key): key is string => typeof key === "string"),
             );
