@@ -1,7 +1,7 @@
 # SmartCloud Commerce source
 
-From the packaged `source/` directory,
-install dependencies with `npm ci --ignore-scripts`, then run `npm run build`.
+From the root of the source repository, install dependencies with
+`npm ci --ignore-scripts`, then run `npm run build`.
 The Node and npm versions used for this build are Node 24 and npm 11.
 The three outputs are `main/dist`, `admin/dist`, and `blocks/dist`; the installed
 plugin uses their contents in its `main/`, `admin/`, and `blocks/` directories.
@@ -10,9 +10,8 @@ Mantine, Amplify and cryptography globals. The family assembler supplies that Hu
 payload for a complete distributable. Its source is available in the
 `wpsuite-admin`, `wpsuite-main` and vendor modules of
 [WP Suite Hub](https://github.com/smartcloudsol/hub-for-wpsuiteio). Commerce source is available in the [SmartCloud Commerce repository](https://github.com/smartcloudsol/commerce).
-The full development workspace also has `npm test`; its test harness is excluded
-from the installed ZIP. Readable Commerce source and the build lockfile are
-included.
+The full development workspace also has `npm test`. The source repository keeps
+the readable build inputs and lockfile.
 
 The default build is Free. It includes the Stripe connection, catalog, sales
 presentations, manual embeds and local WordPress protection with manually managed Cognito groups. The public source and review ZIP omit

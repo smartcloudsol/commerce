@@ -2,6 +2,8 @@
 /** Read-only Composer component provider. */
 namespace SmartCloud\WPSuite\Commerce\Abilities;
 
+use SmartCloud\AgentComposer\Security\ActorIdentity;
+use SmartCloud\WPSuite\Commerce\EntitlementDiscovery;
 use SmartCloud\WPSuite\Commerce\Plugin;
 use SmartCloud\WPSuite\Commerce\WordPressProtection;
 use SmartCloud\WPSuite\Hub\Abilities\Product_Provider_Base;
@@ -10,8 +12,86 @@ use WP_Error;
 if (!defined('ABSPATH')) exit;
 
 final class Provider extends Product_Provider_Base {
+    private const ENTITLEMENT_ABILITY = 'smartcloud-commerce/get-entitlement-configuration';
+    private const CATALOG_ABILITY = 'smartcloud-commerce/list-stripe-catalog';
+    private const FAMILIES_ABILITY = 'smartcloud-commerce/get-subscription-families';
     private const COMPONENTS = ['stripe-pricing-table', 'stripe-buy-button', 'checkout-button', 'customer-portal-button', 'current-entitlements', 'protected-content', 'sales-presentation', 'subscription-management', 'article-link'];
     public function __construct() { parent::__construct('smartcloud-commerce', 'SmartCloud Commerce', 'smartcloud-commerce', 'smartcloud-commerce', '1.0.0', '1.0.0', 'smartcloud-commerce', ['smartcloud-commerce/']); }
+    public function bootstrap(): void {
+        parent::bootstrap();
+        add_filter('wp_register_ability_args', [$this, 'entitlement_permission'], 10, 2);
+    }
+    protected function extra_abilities(): array {
+        $output = $this->open_output_schema();
+        $output['properties'] += [
+            'status' => ['type' => 'string', 'enum' => ['not_configured']],
+            'reasonCode' => ['type' => 'string', 'enum' => ['SITE_CONNECTION_REQUIRED', 'COMMERCE_SETTINGS_MISSING', 'BACKEND_NOT_LINKED', 'STRIPE_NOT_CONNECTED']],
+            'message' => ['type' => 'string'],
+            'backendStatus' => ['type' => 'string', 'enum' => ['linked', 'not_linked', 'unknown']],
+        ];
+        return [[
+            'suffix' => 'get-entitlement-configuration',
+            'description' => 'Read this site’s saved Stripe Feature-to-Cognito group mappings, test/live mode and WordPress protection mapping diagnostics. Requires Commerce read access.',
+            'method' => 'get_entitlement_configuration',
+            'input_schema' => $this->empty_input_schema(),
+            'output_schema' => $output,
+        ], [
+            'suffix' => 'list-stripe-catalog',
+            'description' => 'List a page of existing Stripe products, prices, or entitlement features for the connected site. The saved test/live mode is available from get-entitlement-configuration.',
+            'method' => 'list_stripe_catalog',
+            'output_schema' => $output,
+            'input_schema' => ['type' => 'object', 'additionalProperties' => false, 'required' => ['resource'], 'properties' => [
+                'resource' => ['type' => 'string', 'enum' => ['products', 'prices', 'features']],
+                'cursor' => ['type' => 'string', 'pattern' => '^[A-Za-z0-9_]{1,128}$'],
+            ]],
+        ], [
+            'suffix' => 'get-subscription-families',
+            'description' => 'Read the selected draft or published subscription family configuration with offers, prices and allowed transitions. Draft changes must be reviewed in Commerce.',
+            'method' => 'get_subscription_families',
+            'output_schema' => $output,
+            'input_schema' => ['type' => 'object', 'additionalProperties' => false, 'properties' => [
+                'stage' => ['type' => 'string', 'enum' => ['draft', 'published']],
+            ]],
+        ]];
+    }
+    public function entitlement_permission(array $args, string $name): array {
+        if (in_array($name, [self::ENTITLEMENT_ABILITY, self::CATALOG_ABILITY, self::FAMILIES_ABILITY], true)) {
+            $args['permission_callback'] = fn(): bool => $this->can_read_entitlements();
+        }
+        return $args;
+    }
+    private function can_read_entitlements(): bool {
+        $actor = class_exists(ActorIdentity::class) ? ActorIdentity::context() : null;
+        if ($actor === null || $actor->source() === 'wordpress') return current_user_can('manage_options');
+        return $actor->source() === 'cognito' && in_array($actor->mode(), ['PROTECTED', 'PROTECTED_REQUIRED'], true) &&
+            in_array('composer.site.build', $actor->scopes(), true) &&
+            ($actor->allows_operation('commerce.read') ?? ($actor->role() === 'site-builder'));
+    }
+    public function get_entitlement_configuration(array $input = []): array|WP_Error {
+        if (!$this->can_read_entitlements()) {
+            return new WP_Error('commerce_entitlement_configuration_forbidden', __('Commerce entitlement configuration access is forbidden.', 'smartcloud-commerce'), ['status' => 403]);
+        }
+        require_once __DIR__ . '/entitlement-discovery.php';
+        return $this->with_provider_metadata(EntitlementDiscovery::read());
+    }
+    public function list_stripe_catalog(array $input = []): array|WP_Error {
+        if (!$this->can_read_entitlements()) {
+            return new WP_Error('commerce_catalog_forbidden', __('Commerce catalog access is forbidden.', 'smartcloud-commerce'), ['status' => 403]);
+        }
+        require_once __DIR__ . '/entitlement-discovery.php';
+        return $this->with_provider_metadata(EntitlementDiscovery::catalog($input));
+    }
+    public function get_subscription_families(array $input = []): array|WP_Error {
+        if (!$this->can_read_entitlements()) {
+            return new WP_Error('commerce_families_forbidden', __('Commerce subscription configuration access is forbidden.', 'smartcloud-commerce'), ['status' => 403]);
+        }
+        require_once __DIR__ . '/entitlement-discovery.php';
+        return $this->with_provider_metadata(EntitlementDiscovery::subscriptionFamilies(is_string($input['stage'] ?? 'published') ? ($input['stage'] ?? 'published') : ''));
+    }
+    private function with_provider_metadata(array|WP_Error $result): array|WP_Error {
+        if (is_wp_error($result)) return $result;
+        return ['provider' => $this->provider_id, 'contract_version' => $this->contract_version] + $result;
+    }
     private function error(): WP_Error { return new WP_Error('smartcloud_commerce_invalid_component', __('Invalid Commerce component.', 'smartcloud-commerce')); }
     public function get_runtime_capabilities(array $input = []): array {
         $names = array_map(static fn($id) => 'smartcloud-commerce/' . $id, self::COMPONENTS);

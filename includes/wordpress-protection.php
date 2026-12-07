@@ -23,6 +23,7 @@ final class WordPressProtection {
     private static bool $publisherRender = false;
 
     public static function register(): void {
+        add_filter('smartcloud_wpsuite_deployment_candidate_adapters', [self::class, 'registerDeploymentCandidate']);
         add_action('rest_api_init', [self::class, 'routes']);
         add_action('parse_request', [self::class, 'guard'], 0);
         add_action('wp_enqueue_scripts', [self::class, 'enqueueSessionEndpoint'], 30);
@@ -99,6 +100,23 @@ final class WordPressProtection {
             }
         }
         return $routes;
+    }
+
+    /** Project configured groups without publishing protected paths or private post IDs. */
+    public static function entitlementSummary(?array $profile): array {
+        $policy = self::policy($profile);
+        $featureGroups = [];
+        foreach (array_slice((array) $policy['featureRoutes'], 0, 50) as $rule) {
+            if (is_string($rule['feature'] ?? null) && preg_match('/^[A-Za-z0-9_.-]{1,128}$/D', $rule['feature']) &&
+                is_string($rule['group'] ?? null) && preg_match('/^commerce-[a-z0-9][a-z0-9-]{0,118}$/D', $rule['group'])) {
+                $featureGroups[] = ['feature' => $rule['feature'], 'group' => $rule['group']];
+            }
+        }
+        return [
+            'enabled' => $policy['enabled'],
+            'ruleCount' => count((array) $policy['rules']),
+            'featureGroups' => $featureGroups,
+        ];
     }
 
     /** Server-side source descriptors for the AI-Kit protected projection. */
@@ -237,8 +255,123 @@ final class WordPressProtection {
     }
 
     public static function save(\WP_REST_Request $request): \WP_REST_Response {
+        return self::savePolicy($request->get_json_params());
+    }
+
+    public static function registerDeploymentCandidate(array $adapters): array {
+        $adapters['commerce'] = [
+            'sections' => [self::class, 'deploymentCandidateSections'],
+            'apply' => [self::class, 'applyDeploymentCandidate'],
+        ];
+        return $adapters;
+    }
+
+    public static function deploymentCandidateSections(array $fields): array {
+        if (!current_user_can('manage_options')) return [];
+        $policy = self::policy(Plugin::profileContext());
+        $review = self::deploymentCandidateReview($fields, $policy);
+        $sections = [];
+        if ($review['rows']) {
+            $sections['protection'] = [
+                'title' => __('Commerce groups for matching private pages', 'smartcloud-commerce'),
+                'defaultSelected' => false,
+                'rows' => $review['rows'],
+            ];
+        }
+        if ($review['blocked']) {
+            $sections['review'] = [
+                'title' => __('Commerce paths that need review', 'smartcloud-commerce'),
+                'rows' => $review['blocked'],
+                'blocked' => __('Review these paths in WordPress protection. Each suggestion needs an exact private Page match and a compatible group.', 'smartcloud-commerce'),
+                'link' => admin_url('admin.php?page=smartcloud-commerce&section=wordpress-protection'),
+            ];
+        }
+        return $sections;
+    }
+
+    public static function applyDeploymentCandidate(string $section, array $fields, ?array $reviewedRows = null): bool|\WP_Error {
+        if (!current_user_can('manage_options')) {
+            return new \WP_Error('commerce_candidate_forbidden', __('You cannot change WordPress protection rules.', 'smartcloud-commerce'), ['status' => 403]);
+        }
+        if ($section !== 'protection') {
+            return new \WP_Error('commerce_candidate_invalid', __('This section requires manual review.', 'smartcloud-commerce'), ['status' => 400]);
+        }
         $profile = Plugin::profileContext();
-        $body = $request->get_json_params();
+        $policy = self::policy($profile);
+        $review = self::deploymentCandidateReview($fields, $policy);
+        if ($reviewedRows !== null && $reviewedRows !== $review['rows']) {
+            return new \WP_Error('commerce_candidate_conflict', __('The WordPress protection rules changed. Review the current rules before saving.', 'smartcloud-commerce'), ['status' => 409]);
+        }
+        if (!$review['additions']) return true;
+        $result = self::savePolicy([
+            ...$policy,
+            'rules' => array_values(array_merge($policy['rules'], $review['additions'])),
+            'revision' => self::scope($profile, $policy),
+        ]);
+        return $result->get_status() === 200
+            ? true : new \WP_Error('commerce_candidate_save_failed', $result->get_data()['message'], ['status' => $result->get_status()]);
+    }
+
+    /** Match deployment paths to existing private WordPress pages before suggesting rules. */
+    private static function deploymentCandidateReview(array $fields, array $policy): array {
+        $review = ['rows' => [], 'blocked' => [], 'additions' => []];
+        $routeGroups = $fields['routeGroups'] ?? [];
+        if (!is_array($routeGroups) || !array_is_list($routeGroups) || count($routeGroups) > 100) return $review;
+        $paths = [];
+        foreach ($routeGroups as $entry) {
+            $path = is_array($entry) ? ($entry['path'] ?? null) : null;
+            $group = is_array($entry) ? ($entry['group'] ?? null) : null;
+            if (!is_string($path) || !self::pathIsValid($path) ||
+                !is_string($group) || !preg_match('/^[A-Za-z0-9._-]{1,128}$/D', $group)) continue;
+            $paths[rtrim($path, '/')][$group] = true;
+        }
+        ksort($paths, SORT_STRING);
+        foreach ($paths as $path => $groups) {
+            $existing = $policy['rules'][$path] ?? null;
+            $group = array_key_first($groups);
+            if (count($groups) === 1 && ($existing['group'] ?? null) === $group) continue;
+            $row = [
+                'key' => 'path_' . substr(hash('sha256', $path), 0, 24),
+                'label' => $path,
+                'current' => $existing['group'] ?? '',
+                'proposed' => count($groups) === 1 ? $group : implode(', ', array_keys($groups)),
+            ];
+            $pageRule = count($groups) === 1 && !$existing && preg_match('/^commerce-[a-z0-9][a-z0-9-]{0,118}$/D', $group)
+                ? self::deploymentCandidatePage($path, $group) : null;
+            foreach ($policy['featureRoutes'] as $featureRoute) {
+                $prefix = $featureRoute['prefix'];
+                if (($path === $prefix || str_starts_with($path, $prefix . '/')) && $featureRoute['group'] !== $group) {
+                    $pageRule = null;
+                    break;
+                }
+            }
+            if ($pageRule === null || count($policy['rules']) + count($review['additions']) >= 100) {
+                $review['blocked'][] = $row;
+                continue;
+            }
+            $review['rows'][] = $row;
+            $review['additions'][] = $pageRule;
+        }
+        return $review;
+    }
+
+    private static function deploymentCandidatePage(string $path, string $group): ?array {
+        $homePath = rtrim((string) wp_parse_url(home_url('/'), PHP_URL_PATH), '/');
+        if (!str_starts_with($path, $homePath . '/')) return null;
+        $relative = substr($path, strlen($homePath) + 1);
+        if (preg_match('~^(?:wp-admin|wp-json|wp-content|wp-includes|issue-cookie|smartcloud-wpsuiteio|commerce-private-media)(?:/|$)~i', $relative)) return null;
+        $page = get_page_by_path($relative, OBJECT, 'page');
+        if (!$page) return null;
+        foreach ([$path, $path . '/'] as $canonical) {
+            if (self::privatePage((int) $page->ID, $canonical) !== null) {
+                return ['path' => $canonical, 'group' => $group, 'pageId' => (int) $page->ID];
+            }
+        }
+        return null;
+    }
+
+    private static function savePolicy($body): \WP_REST_Response {
+        $profile = Plugin::profileContext();
         $current = self::policy($profile);
         if (!is_array($body) || ($body['revision'] ?? '') !== self::scope($profile, $current)) {
             return self::response(['message' => __('Settings changed. Reload before saving.', 'smartcloud-commerce')], 409);
