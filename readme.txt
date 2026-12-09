@@ -4,16 +4,33 @@ Tags: stripe, payments, subscriptions, ecommerce, access control
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.0.1
+Stable tag: 1.0.3
 License: MIT
 License URI: https://mit-license.org/
 Text Domain: smartcloud-commerce
 
-Add Stripe pricing tables, buy buttons and sales presentations to WordPress.
+Sell products and subscriptions with Stripe in WordPress. Add pricing tables, checkout buttons and optional member access.
 
 == Description ==
 
-SmartCloud Commerce provides Gutenberg blocks and settings for Stripe embeds and sales presentations. Save Stripe Pricing Table and Buy Button identifiers once, then select them in the block editor wherever you want to offer a product or subscription.
+SmartCloud Commerce brings your Stripe offers into the WordPress block editor. Use existing Stripe Pricing Tables and Buy Buttons, or install and authorize [Commerce by WP Suite](https://wpsuite.io/commerce/), an approved app available on the Stripe App Marketplace, to build sales pages with your own Stripe catalog. Customers pay through Stripe.
+
+= Sell with Stripe in Gutenberg =
+
+* Save existing Stripe Pricing Table and Buy Button IDs and reuse them across pages.
+* Connect your Stripe account to browse products, prices, Payment Links and product features from WordPress.
+* Build a sales presentation with one-time or recurring prices. Choose existing products and prices or create supported products and prices during setup. Preview and save a draft, then confirm publication to create the Stripe resources required by your offer.
+* Add a **Sales presentation** block for a button or pricing table, or use a **Checkout button** block with a Stripe Payment Link or a configured Commerce checkout offer.
+* Enable automatic tax calculation for supported sales flows when Stripe Tax is configured in your account.
+
+= Add subscriptions and member access =
+
+With the optional Commerce backend and compatible Gatey and Amazon Cognito configuration, you can:
+
+* Offer sign-in-based Stripe Checkout, a Customer Portal button and an in-page subscription management block. Group related plans into subscription families and let customers preview and confirm supported upgrades, downgrades and cancellations under your rules.
+* Map Stripe Product Features to Cognito groups and automatically update access as purchases and subscriptions change. Use those groups to protect WordPress articles, including pages with public teasers and private full articles. Optionally use the same groups for Site Guardian-protected static routes or AI Kit knowledge audiences.
+* Show signed-in customers their current entitlements and links to resources they can access.
+* Configure subscription lifecycle emails and edit their templates when an email provider is configured, such as Amazon SES.
 
 Commerce is part of the WP Suite product family by Smart Cloud Solutions, Inc. WP Suite keeps WordPress as the CMS and editing layer. Optional integrations add services for identity, content access, workflows, AI and static publishing, including services you can deploy in your own AWS account.
 
@@ -23,19 +40,19 @@ For documentation and setup guidance, visit [WP Suite Docs](https://wpsuite.io/d
 
 **Free manual embeds.** Use the Stripe Pricing Table and Stripe Buy Button blocks with a publishable key and embed IDs from your own Stripe account. This workflow requires no WP Suite account, paid licence, Stripe App or AWS deployment. Stripe manages the embedded components and hosted payment pages. Stripe's terms and fees apply.
 
-**Free connected catalog.** A free WP Suite site connection through the included Hub and authorization of the free WP Suite Stripe App enable supported catalog and sales presentation workflows when the App is available. A paid WP Suite licence and a separate Commerce deployment are unnecessary for this connection. **The Stripe App is pending Stripe approval. Connecting a new Stripe account through the App may be unavailable until it is approved and published.** Manual embeds are available during this period.
+**Free connected catalog.** Link your site through the included WP Suite Hub and authorize the free **Commerce by WP Suite** Stripe App. Catalog browsing and supported Payment Link sales presentations are available with a free site connection.
 
 **Free local protection.** WordPress protection rules can use manually managed Cognito groups with a compatible Gatey identity configuration. This local protection does not require a Commerce backend or paid WP Suite licence. Protect alternate URLs and media copies separately.
 
-**Service-backed features.** Automatic Stripe entitlement synchronization to Cognito groups and scopes, authenticated checkout and subscription changes use a Commerce backend deployed in the customer’s AWS account. These services require WP Suite Pro or Agency and the appropriate Gatey and Cognito configuration. The plugin’s API and feature settings configure these external services. [WP Suite pricing](https://wpsuite.io/pricing/) and the separate [AWS Marketplace deployment access product](https://aws.amazon.com/marketplace/pp/prodview-6co4ozyovp2qg) describe the commercial requirements. AWS usage and Stripe charges may also apply.
+**Service-backed features.** Automatic entitlement synchronization, authenticated checkout, self-service billing and lifecycle email use a Commerce backend deployed in your AWS account. These services require WP Suite Pro or Agency and the appropriate Gatey and Cognito configuration. Email delivery also requires a configured provider. See [WP Suite pricing](https://wpsuite.io/pricing/) and the [AWS Marketplace deployment access product](https://aws.amazon.com/marketplace/pp/prodview-6co4ozyovp2qg) for the commercial requirements. AWS usage and Stripe charges may also apply.
 
 == Installation ==
 
 1. In WordPress, go to **Plugins → Add New** and install SmartCloud Commerce. For a ZIP installation, use **Upload Plugin**, select the ZIP and activate the plugin.
-2. Open **SmartCloud → Commerce**. In **Stripe connection**, choose **Manual embeds** and save your Stripe publishable key.
-3. In **Pricing tables** or **Buy buttons**, add the matching public IDs from your Stripe Dashboard. Use a publishable key from the same account and mode as the embeds.
-4. Edit a page in Gutenberg, insert a **Stripe pricing table** or **Stripe buy button** block from the **SmartCloud Commerce** category, and choose a saved ID in the block settings. Preview the page to verify the embed before publishing.
-5. To use the connected catalog when it becomes available, link your WordPress site in **SmartCloud → Overview**, then open **Commerce → Stripe connection → Connected Stripe catalog** and authorize the App.
+2. To use your Stripe catalog, link your site in **SmartCloud → Overview**. Open **Commerce → Stripe connection → Connected Stripe catalog** and authorize **Commerce by WP Suite** in Stripe. Open **Sales setup** to select prices and prepare a sales presentation. After publishing the presentation, select it in a **Sales presentation** block.
+3. To use Stripe embeds, choose **Manual embeds** under **Commerce → Stripe connection** and save your Stripe publishable key. Add the matching IDs from your Stripe Dashboard under **Pricing tables** or **Buy buttons**. Use a key and IDs from the same Stripe account and mode.
+4. Insert the relevant block from the **SmartCloud Commerce** category in Gutenberg. Preview the page to check the offer or embed, then publish the page in WordPress.
+5. To sell access, configure the Commerce API and Gatey, then map product features in **Feature access** and choose the Cognito groups that can open the protected content.
 
 == Machine-readable resources ==
 
@@ -52,7 +69,15 @@ No. Manual Pricing Table and Buy Button embeds are free and do not require the W
 
 = Is the Stripe App free? =
 
-Yes. The optional WP Suite site connection and Stripe App are free. Stripe approval is pending, so new App connections may be unavailable. Service-backed features have separate requirements described above.
+Yes. The **Commerce by WP Suite** app is available on the Stripe App Marketplace. Both the app and the WP Suite site connection used for catalog browsing and Payment Link sales presentations are free. Stripe's terms and fees apply.
+
+= Can I connect a Stripe sandbox? =
+
+Yes. The Stripe App supports sandbox installations for testing. Authorize the Stripe account and mode you want to use, and use pricing and embed IDs from that same account and mode.
+
+= What does a Stripe Product Feature control? =
+
+A Stripe Product Feature can grant access through a mapped Cognito group once the Commerce backend verifies the entitlement. The marketing feature list on a sales presentation is descriptive text.
 
 = Does hiding a link protect a file or page? =
 
@@ -74,8 +99,8 @@ No. The resource server must enforce access. Configure a supported protected des
    - **Deployment recommendations:** After an administrator connects a workspace site, the Hub can read pending deployment settings on its review page and relevant WP Suite admin screens. It sends the workspace ID, site ID and scoped site key to the configured platform API at `/workspace/{workspaceId}/site/{siteId}/settings?view=deployment-candidates` and receives proposed settings for the connected site. Applying selected settings requires administrator confirmation.
    - **Links:** [WP Suite Terms of Use](https://wpsuite.io/terms-of-use/), [Privacy Policy](https://wpsuite.io/privacy-policy/).
 
-3. **WP Suite Stripe App and connected catalog**
-   - **When it applies:** The administrator starts an optional Stripe connection from a linked WP Suite site. After approval on Stripe, opening connected settings or running a catalog action can query the connected account. Confirmed product, price or sales presentation operations may create Stripe objects such as Payment Links.
+3. **Commerce by WP Suite Stripe App and connected catalog**
+   - **When it applies:** The administrator starts an optional Stripe connection from a linked WP Suite site and authorizes the app in Stripe. Opening connected settings or running a catalog action can then query the connected account. Confirmed product, price or sales presentation operations may create Stripe objects such as Payment Links.
    - **Data sent:** Site administration sends the workspace ID, site ID, scoped site key, selected catalog resource, and any product, price, feature or sales presentation definitions involved in the action. Stripe sends an OAuth authorization code to the WP Suite service after the administrator authorizes the App. WP Suite exchanges the code server-side and stores the OAuth credentials encrypted. WordPress receives the connection status and public account information such as the Stripe account ID, mode and publishable key. Stripe OAuth credentials stay outside WordPress and its frontend configuration.
    - **Endpoints:** The configured WP Suite Commerce platform endpoint, the Stripe authorization page on `marketplace.stripe.com`, and server-to-server requests from the WP Suite service to `api.stripe.com` within the granted Stripe permissions.
    - **Links:** [Stripe Services Agreement](https://stripe.com/legal/ssa), [Stripe Privacy Policy](https://stripe.com/privacy), [WP Suite Terms of Use](https://wpsuite.io/terms-of-use/), [WP Suite Privacy Policy](https://wpsuite.io/privacy-policy/).
@@ -118,6 +143,12 @@ Stripe is a trademark of Stripe, Inc. WordPress is a trademark of the WordPress 
 **Shared WP Suite Hub.** The Hub handles site connections, licence and configuration delivery, and shared WordPress admin components. Its [source and build tools are on GitHub](https://github.com/smartcloudsol/hub-for-wpsuiteio). WordPress loads the bundled Hub from `smartcloud-wpsuite/`.
 
 == Changelog ==
+
+= 1.0.3 =
+* Update the shared WP Suite Hub with category controls for the Public Flow catalog.
+
+= 1.0.2 =
+* Document the published Commerce by WP Suite Stripe App and the connected catalog, sales, subscription and member-access workflows.
 
 = 1.0.1 =
 * Include Commerce service settings in the standard release and distinguish active Stripe features from archived features.

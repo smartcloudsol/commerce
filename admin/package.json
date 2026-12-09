@@ -1,6 +1,6 @@
 {
   "name": "@smart-cloud/commerce-admin",
-  "version": "1.0.1",
+  "version": "1.0.3",
   "private": true,
   "scripts": {
     "build": "wp-scripts build --output-path=dist --config=webpack.config.cjs && node src/build-email-editor-notices.cjs"
