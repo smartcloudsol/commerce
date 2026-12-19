@@ -3,6 +3,7 @@
 namespace SmartCloud\WPSuite\Commerce\Abilities;
 
 use SmartCloud\AgentComposer\Security\ActorIdentity;
+use SmartCloud\AgentComposer\Security\ConfigurationReview;
 use SmartCloud\WPSuite\Commerce\EntitlementDiscovery;
 use SmartCloud\WPSuite\Commerce\Plugin;
 use SmartCloud\WPSuite\Commerce\WordPressProtection;
@@ -15,11 +16,24 @@ final class Provider extends Product_Provider_Base {
     private const ENTITLEMENT_ABILITY = 'smartcloud-commerce/get-entitlement-configuration';
     private const CATALOG_ABILITY = 'smartcloud-commerce/list-stripe-catalog';
     private const FAMILIES_ABILITY = 'smartcloud-commerce/get-subscription-families';
+    private const PROPOSE_MAPPINGS = 'smartcloud-commerce/request-entitlement-mapping-approval';
     private const COMPONENTS = ['stripe-pricing-table', 'stripe-buy-button', 'checkout-button', 'customer-portal-button', 'current-entitlements', 'protected-content', 'sales-presentation', 'subscription-management', 'article-link'];
-    public function __construct() { parent::__construct('smartcloud-commerce', 'SmartCloud Commerce', 'smartcloud-commerce', 'smartcloud-commerce', '1.0.0', '1.0.0', 'smartcloud-commerce', ['smartcloud-commerce/']); }
+    public function __construct() {
+        $headers = get_file_data(dirname(__DIR__) . '/smartcloud-commerce.php', ['version' => 'Version']);
+        parent::__construct('smartcloud-commerce', 'SmartCloud Commerce', 'smartcloud-commerce', 'smartcloud-commerce', '1.0.0', $headers['version'], 'smartcloud-commerce', ['smartcloud-commerce/']);
+    }
     public function bootstrap(): void {
         parent::bootstrap();
         add_filter('wp_register_ability_args', [$this, 'entitlement_permission'], 10, 2);
+        add_filter('smartcloud_agent_composer_mcp_operation_permission', static fn($permission, $name) =>
+            str_replace('/', '-', self::PROPOSE_MAPPINGS) === $name ? 'commerce.propose' : $permission, 10, 2);
+        if (class_exists(ConfigurationReview::class)) {
+            ConfigurationReview::register('wpsuite_review_commerce_mappings', __('Review Commerce feature mappings', 'smartcloud-commerce'),
+                __('Save feature mappings', 'smartcloud-commerce'), static function (array $candidate) {
+                    require_once __DIR__ . '/entitlement-discovery.php';
+                    return EntitlementDiscovery::applyMappings($candidate);
+                });
+        }
     }
     protected function extra_abilities(): array {
         $output = $this->open_output_schema();
@@ -29,7 +43,7 @@ final class Provider extends Product_Provider_Base {
             'message' => ['type' => 'string'],
             'backendStatus' => ['type' => 'string', 'enum' => ['linked', 'not_linked', 'unknown']],
         ];
-        return [[
+        $abilities = [[
             'suffix' => 'get-entitlement-configuration',
             'description' => 'Read this site’s saved Stripe Feature-to-Cognito group mappings, test/live mode and WordPress protection mapping diagnostics. Requires Commerce read access.',
             'method' => 'get_entitlement_configuration',
@@ -53,12 +67,43 @@ final class Provider extends Product_Provider_Base {
                 'stage' => ['type' => 'string', 'enum' => ['draft', 'published']],
             ]],
         ]];
+        if (class_exists(ConfigurationReview::class)) {
+            $proposalOutput = $output;
+            $proposalOutput['properties']['status']['enum'] = ['not_configured', 'no_changes', 'awaiting_wordpress_approval'];
+            $abilities[] = [
+                'suffix' => 'request-entitlement-mapping-approval',
+                'description' => 'Prepare an exact replacement of this site’s Commerce feature-to-Cognito group mappings at the observed revision. A WordPress administrator reviews the additions and removals before any change is applied.',
+                'method' => 'request_mapping_approval',
+                'output_schema' => $proposalOutput,
+                'input_schema' => ['type' => 'object', 'additionalProperties' => false, 'required' => ['revision', 'mappings'], 'properties' => [
+                    'revision' => ['type' => 'integer', 'minimum' => 1],
+                    'mappings' => ['type' => 'array', 'maxItems' => 100, 'items' => [
+                        'type' => 'object', 'additionalProperties' => false, 'required' => ['feature', 'group'], 'properties' => [
+                            'feature' => ['type' => 'string', 'pattern' => '^[a-z0-9][a-z0-9._-]{0,127}$'],
+                            'group' => ['type' => 'string', 'pattern' => '^commerce-[a-z0-9][a-z0-9-]{0,118}$'],
+                        ],
+                    ]],
+                ]],
+                'meta' => ['readonly' => false, 'idempotent' => false],
+            ];
+        }
+        return $abilities;
     }
     public function entitlement_permission(array $args, string $name): array {
         if (in_array($name, [self::ENTITLEMENT_ABILITY, self::CATALOG_ABILITY, self::FAMILIES_ABILITY], true)) {
             $args['permission_callback'] = fn(): bool => $this->can_read_entitlements();
         }
+        if ($name === self::PROPOSE_MAPPINGS) {
+            $args['permission_callback'] = static fn(): bool => ConfigurationReview::can_request('commerce.propose');
+        }
         return $args;
+    }
+    public function request_mapping_approval(array $input): array|WP_Error {
+        if (!ConfigurationReview::can_request('commerce.propose')) {
+            return new WP_Error('commerce_mapping_proposal_forbidden', __('Commerce mapping proposal access is required.', 'smartcloud-commerce'), ['status' => 403]);
+        }
+        require_once __DIR__ . '/entitlement-discovery.php';
+        return $this->with_provider_metadata(EntitlementDiscovery::proposeMappings($input));
     }
     private function can_read_entitlements(): bool {
         $actor = class_exists(ActorIdentity::class) ? ActorIdentity::context() : null;

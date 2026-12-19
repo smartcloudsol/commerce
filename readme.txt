@@ -4,7 +4,7 @@ Tags: stripe, payments, subscriptions, ecommerce, access control
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.0.3
+Stable tag: 1.0.5
 License: MIT
 License URI: https://mit-license.org/
 Text Domain: smartcloud-commerce
@@ -144,6 +144,13 @@ Stripe is a trademark of Stripe, Inc. WordPress is a trademark of the WordPress 
 
 == Changelog ==
 
+= 1.0.5 =
+* WP Suite Hub 2.7.21 checks the current workspace before opening subscription plans. If billing details cannot be loaded, you can retry safely without starting a second customer record.
+
+= 1.0.4 =
+* Let authorized Admin MCP clients propose changes to Stripe feature-to-Cognito group mappings. A WordPress administrator reviews the additions and removals before saving.
+* Report the installed Commerce version in MCP capabilities and update the bundled WP Suite Hub to 2.7.20.
+
 = 1.0.3 =
 * Update the shared WP Suite Hub with category controls for the Public Flow catalog.
 
@@ -156,3 +163,8 @@ Stripe is a trademark of Stripe, Inc. WordPress is a trademark of the WordPress 
 = 1.0.0 =
 * Initial release.
 * Includes the Commerce MCP guide and deployment configuration support.
+
+== Upgrade Notice ==
+
+= 1.0.4 =
+Update alongside Agent Composer 1.5.25 to review entitlement mapping proposals in WordPress. Grant the Commerce proposal permission explicitly to the roles that need it.
