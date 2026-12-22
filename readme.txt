@@ -4,7 +4,7 @@ Tags: stripe, payments, subscriptions, ecommerce, access control
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.0.5
+Stable tag: 1.0.6
 License: MIT
 License URI: https://mit-license.org/
 Text Domain: smartcloud-commerce
@@ -143,6 +143,9 @@ Stripe is a trademark of Stripe, Inc. WordPress is a trademark of the WordPress 
 **Shared WP Suite Hub.** The Hub handles site connections, licence and configuration delivery, and shared WordPress admin components. Its [source and build tools are on GitHub](https://github.com/smartcloudsol/hub-for-wpsuiteio). WordPress loads the bundled Hub from `smartcloud-wpsuite/`.
 
 == Changelog ==
+
+= 1.0.6 =
+* Add an optional review and approval panel for public article previews on configured posts and pages. Editors can publish selected paragraphs and topics while keeping the full article in a separate document.
 
 = 1.0.5 =
 * WP Suite Hub 2.7.21 checks the current workspace before opening subscription plans. If billing details cannot be loaded, you can retry safely without starting a second customer record.

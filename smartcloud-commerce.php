@@ -3,7 +3,7 @@
  * Plugin Name:       SmartCloud Commerce
  * Plugin URI:        https://wpsuite.io/commerce/
  * Description:       Stripe embeds, sales presentations, and access integrations for WordPress.
- * Version:           1.0.5
+ * Version:           1.0.6
  * Requires PHP:      8.1
  * Requires at least: 6.9
  * Author:            Smart Cloud Solutions Inc.
@@ -22,7 +22,9 @@ require_once __DIR__ . '/hub-loader.php';
 require_once __DIR__ . '/includes/plugin.php';
 require_once __DIR__ . '/includes/admin.php';
 require_once __DIR__ . '/includes/wordpress-protection.php';
+require_once __DIR__ . '/includes/article-preview.php';
 WordPressProtection::register();
+ArticlePreview::register();
 add_filter('smartcloud_wpsuite_admin_capabilities', [Admin::class, 'register']);
 $smartcloud_commerce_hub = \SmartCloud\WPSuite\Hub\CommerceHubLoader::instance(plugin_basename(__FILE__), 'smartcloud-commerce');
 add_action('init', [$smartcloud_commerce_hub, 'init'], 15);
