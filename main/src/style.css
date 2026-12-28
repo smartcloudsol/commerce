@@ -57,3 +57,26 @@
   margin: 4rem auto;
   padding: 1.5rem;
 }
+
+dialog.sc-commerce-contract {
+  box-sizing: border-box;
+  background: var(--sc-contract-background, Canvas);
+  color: var(--sc-contract-text, CanvasText);
+  width: min(94vw, 35rem);
+  margin: auto;
+  padding: clamp(1.25rem, 4vw, 2rem);
+  max-height: 88dvh;
+  overflow: auto;
+  border: 1px solid currentColor;
+  border-radius: 1rem;
+  font: inherit;
+  line-height: 1.5;
+}
+dialog.sc-commerce-contract::backdrop { background: rgb(0 0 0 / 65%); }
+dialog.sc-commerce-contract > button { float: right; background: transparent; color: inherit; font-size: 1.5em; border: 0; cursor: pointer; }
+dialog.sc-commerce-contract h2 { margin-top: 0; font-size: 1.45em; }
+dialog.sc-commerce-contract a { color: inherit; text-decoration: underline; }
+dialog.sc-commerce-contract label { display: flex; align-items: flex-start; gap: .75rem; margin-block: 1.15rem; cursor: pointer; }
+dialog.sc-commerce-contract input[type=checkbox] { flex: 0 0 auto; width: 1.25rem; height: 1.25rem; margin: .15rem 0; accent-color: var(--sc-contract-action, Highlight); }
+dialog.sc-commerce-contract form button { display: block; width: 100%; padding: .8rem; border: 0; border-radius: .6rem; font-weight: 700; cursor: pointer; background: var(--sc-contract-action, Highlight); color: var(--sc-contract-label, HighlightText); }
+dialog.sc-commerce-contract form button:disabled { opacity: .55; cursor: default; }

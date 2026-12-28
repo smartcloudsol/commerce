@@ -2,6 +2,7 @@
 namespace SmartCloud\WPSuite\Commerce;
 require_once __DIR__ . '/storefront.php';
 final class Plugin {
+    public const ORDER_DECLARATIONS = 1;
     public static function profileContext(): ?array {
         $context = apply_filters('smartcloud_wpsuite_backend_profile_context', null);
         if ($context === null) return null;

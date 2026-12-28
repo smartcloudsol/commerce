@@ -6,6 +6,7 @@ function createClient({
   origin,
   timeoutMs = 15000,
   now = () => Date.now(),
+  confirmContract,
   resolveConfig,
   getContext,
 }) {
@@ -208,12 +209,27 @@ function createClient({
         protectedEmbedSupported: false,
       };
     },
-    async checkout(offerId, url) {
-      const v = await request("/stripe/checkout-session", "POST", {
-        subject: selected(),
-        offerId: offer(offerId),
-        returnUrl: returnUrl(url),
-      });
+    async checkout(offerId, url, expectedTerms = undefined) {
+      const context = getContext?.();
+      const payload = { subject: selected(), offerId: offer(offerId), returnUrl: returnUrl(url) };
+      const path = "/stripe/checkout-session";
+      const requireContract = expectedTerms !== undefined;
+      if (requireContract && !/^[a-f0-9]{64}$/.test(expectedTerms)) throw Error("Contract required");
+      // Explicitly require the server to challenge this checkout before contacting Stripe.
+      let v = await request(path, "POST", requireContract ? { ...payload, declarations: {} } : payload);
+      if (requireContract && !v.contractRequired) throw Error("Contract required");
+      if (v.contractRequired) {
+        if (requireContract && expectedTerms !== v.contractRequired.sha256) throw Error("Contract changed");
+        const { challenge } = v.contractRequired;
+        if (!confirmContract || !/^[a-f0-9]{64}$/.test(challenge)) throw Error("Contract required");
+        if (!(await confirmContract(v.contractRequired))) throw Error("Checkout cancelled");
+        if (getContext?.() !== context || JSON.stringify(selected()) !== JSON.stringify(payload.subject))
+          throw Error("Commerce connection changed");
+        v = await request(path, "POST", { ...payload, declarations: {
+          challenge, termsAccepted: true, immediateRequested: true, acknowledged: true,
+        } });
+        if (v.contractRequired) throw Error("Contract changed");
+      }
       if (typeof v.checkoutSessionId !== "string" || !v.checkoutSessionId)
         throw new Error("Invalid checkout response");
       return {
@@ -354,8 +370,9 @@ function createClient({
       if (
         !object(selection) ||
         Object.keys(selection).some(
-          (k) => !["subscriptionId", "familyId"].includes(k),
+          (k) => !["subscriptionId", "familyId", "purpose"].includes(k),
         ) ||
+        (selection.purpose !== undefined && !["subscription", "billing"].includes(selection.purpose)) ||
         (selection.subscriptionId !== undefined &&
           (typeof selection.subscriptionId !== "string" ||
             !/^sub_[A-Za-z0-9_]{1,128}$/.test(selection.subscriptionId))) ||

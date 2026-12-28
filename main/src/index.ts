@@ -17,6 +17,8 @@ import {
 import "./style.css";
 // @ts-ignore CommonJS client is also directly exercised by the Node tests.
 import { createClient } from "./client";
+// @ts-ignore CommonJS, also tested outside WordPress.
+import { confirmContract } from "./order-contract";
 // @ts-ignore Shared with the Node regression tests.
 import { resolveService, resolveGateyEndpoint } from "./index-config";
 // @ts-ignore CommonJS helper is covered by focused Node tests.
@@ -34,6 +36,7 @@ declare global {
 }
 const api = Object.assign(
   createClient({
+    confirmContract,
     config: {},
     origin: location.href,
     getContext: () =>
@@ -510,14 +513,18 @@ document.addEventListener("click", async (event) => {
         : __("Opening customer portal…", "smartcloud-commerce");
   try {
     if (node.dataset.commerceAction === "checkout")
-      navigate(await api.checkout(node.dataset.offerId || "", location.href));
+      navigate(await api.checkout(node.dataset.offerId || "", location.href,
+        node.closest<HTMLElement>("[data-commerce-contract-required]")?.dataset.commerceContractRequired));
     else navigate(await api.portal(location.href));
-  } catch {
-    if (status)
-      status.textContent = __(
-        "Unable to continue. Please try again.",
-        "smartcloud-commerce",
-      );
+  } catch (error) {
+    if (status) {
+      const hu = document.documentElement.lang.toLowerCase().startsWith("hu");
+      const message = error instanceof Error ? error.message : "";
+      status.textContent = message === "Checkout cancelled" ? "" :
+        message === "Contract changed" || message === "Terms changed" || message === "Terms unavailable"
+          ? (hu ? "A feltételek megváltoztak vagy nem érhetők el. Frissítsd az oldalt." : "Terms changed or are unavailable. Reload the page.")
+          : hu ? "Nem sikerült továbblépni. Próbáld újra." : __("Unable to continue. Please try again.", "smartcloud-commerce");
+    }
   } finally {
     node.disabled = false;
     node.removeAttribute("aria-busy");
