@@ -1,6 +1,6 @@
 {
   "name": "@smart-cloud/commerce-admin",
-  "version": "1.0.7",
+  "version": "1.0.8",
   "private": true,
   "scripts": {
     "build": "wp-scripts build --output-path=dist --config=webpack.config.cjs && node src/build-email-editor-notices.cjs"
@@ -8,7 +8,7 @@
   "dependencies": {
     "@mantine/core": "8.3.18",
     "@mantine/hooks": "^8.3.18",
-    "@smart-cloud/gatey-core": "2.4.4",
+    "@smart-cloud/gatey-core": "2.4.5",
     "@smart-cloud/wpsuite-core": "2.5.2",
     "@tiptap/core": "3.33.0",
     "@tiptap/react": "3.33.0",

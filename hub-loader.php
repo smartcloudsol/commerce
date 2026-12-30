@@ -8,7 +8,7 @@ if (!defined('ABSPATH')) {
 
 use SmartCloud\WPSuite\Commerce\Logger;
 
-const SMARTCLOUD_WPSUITE_COMMERCE_HUB_VERSION = '2.7.21';
+const SMARTCLOUD_WPSUITE_COMMERCE_HUB_VERSION = '2.7.22';
 
 final class CommerceHubLoader
 {
