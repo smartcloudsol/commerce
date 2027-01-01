@@ -518,12 +518,11 @@ document.addEventListener("click", async (event) => {
     else navigate(await api.portal(location.href));
   } catch (error) {
     if (status) {
-      const hu = document.documentElement.lang.toLowerCase().startsWith("hu");
       const message = error instanceof Error ? error.message : "";
       status.textContent = message === "Checkout cancelled" ? "" :
         message === "Contract changed" || message === "Terms changed" || message === "Terms unavailable"
-          ? (hu ? "A feltételek megváltoztak vagy nem érhetők el. Frissítsd az oldalt." : "Terms changed or are unavailable. Reload the page.")
-          : hu ? "Nem sikerült továbblépni. Próbáld újra." : __("Unable to continue. Please try again.", "smartcloud-commerce");
+          ? __("Terms changed or are unavailable. Reload the page.", "smartcloud-commerce")
+          : __("Unable to continue. Please try again.", "smartcloud-commerce");
     }
   } finally {
     node.disabled = false;

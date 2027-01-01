@@ -112,6 +112,7 @@ final class Plugin {
         $asset = file_exists("$root/$relative.asset.php") ? include "$root/$relative.asset.php" : ['dependencies' => [], 'version' => '1.0.0'];
         $plugin = $root . '/smartcloud-commerce.php';
         wp_enqueue_script('smartcloud-commerce-' . $module, plugins_url($relative . '.js', $plugin), array_unique(array_merge($deps, $asset['dependencies'] ?? [])), $asset['version'] ?? '1.0.0', true);
+        wp_set_script_translations('smartcloud-commerce-' . $module, 'smartcloud-commerce');
         if ($module !== 'main' && file_exists("$root/$relative.css")) wp_enqueue_style('smartcloud-commerce-' . $module, plugins_url($relative . '.css', $plugin), [], $asset['version'] ?? '1.0.0');
     }
     public static function enqueueFrontendStyle(): void {

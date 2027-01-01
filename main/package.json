@@ -1,6 +1,6 @@
 {
   "name": "@smart-cloud/commerce-main",
-  "version": "1.0.8",
+  "version": "1.0.9",
   "private": true,
   "scripts": {
     "build": "wp-scripts build --output-path=dist --config=webpack.config.cjs"
@@ -15,6 +15,7 @@
     "@wordpress/blocks": "^15.0.0",
     "@wordpress/block-editor": "^15.0.0",
     "@wordpress/components": "^30.0.0",
+    "@wordpress/hooks": "^4.57.0",
     "@wordpress/i18n": "^6.0.0",
     "@wordpress/element": "^6.0.0"
   },

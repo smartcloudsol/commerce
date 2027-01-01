@@ -220,12 +220,14 @@ function createClient({
       if (requireContract && !v.contractRequired) throw Error("Contract required");
       if (v.contractRequired) {
         if (requireContract && expectedTerms !== v.contractRequired.sha256) throw Error("Contract changed");
-        const { challenge } = v.contractRequired;
+        const { challenge, schema, language } = v.contractRequired;
+        if (schema !== undefined && (!requireContract || typeof language !== "string" ||
+          !/^[a-z]{2,8}(?:-[a-z0-9]{1,8})*$/i.test(language))) throw Error("Contract changed");
         if (!confirmContract || !/^[a-f0-9]{64}$/.test(challenge)) throw Error("Contract required");
         if (!(await confirmContract(v.contractRequired))) throw Error("Checkout cancelled");
         if (getContext?.() !== context || JSON.stringify(selected()) !== JSON.stringify(payload.subject))
           throw Error("Commerce connection changed");
-        v = await request(path, "POST", { ...payload, declarations: {
+        v = await request(path, "POST", { ...payload, ...(schema === undefined ? {} : { contractLocale: language }), declarations: {
           challenge, termsAccepted: true, immediateRequested: true, acknowledged: true,
         } });
         if (v.contractRequired) throw Error("Contract changed");
